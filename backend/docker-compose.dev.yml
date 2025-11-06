@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # Base de datos PostgreSQL para desarrollo
+  postgres:
+    image: postgres:15-alpine
+    container_name: vecinos-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-vecinos_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-vecinos_password}
+      POSTGRES_DB: ${DB_NAME:-vecinos_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    networks:
+      - vecinos-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-vecinos_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # API Python para desarrollo (con hot-reload)
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vecinos-api
+    environment:
+      DB_USER: ${DB_USER:-vecinos_user}
+      DB_PASSWORD: ${DB_PASSWORD:-vecinos_password}
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-vecinos_db}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vecinos-network
+    restart: unless-stopped
+    volumes:
+      # Montar código para hot-reload en development
+      - ./app:/app/app
+    # Comando para development con hot-reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  postgres_data:
+    name: vecinos_postgres_data
+    driver: local
+
+networks:
+  vecinos-network:
+    driver: bridge
+
