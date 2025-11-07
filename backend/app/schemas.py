@@ -27,7 +27,7 @@ class VecinoBase(BaseModel):
     nombre: str
     telefono: str
     vivienda_id: int
-     administrador: bool = False 
+    administrador: bool = False 
 
 
 
