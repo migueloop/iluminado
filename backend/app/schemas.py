@@ -27,6 +27,8 @@ class VecinoBase(BaseModel):
     nombre: str
     telefono: str
     vivienda_id: int
+     administrador: bool = False 
+
 
 
 class VecinoCreate(VecinoBase):
@@ -37,6 +39,7 @@ class VecinoUpdate(BaseModel):
     nombre: Optional[str] = None
     telefono: Optional[str] = None
     vivienda_id: Optional[int] = None
+    administrador: Optional[bool] = None
 
 
 class Vecino(VecinoBase):
